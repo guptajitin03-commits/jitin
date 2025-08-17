@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>My Hindi Music Player — Spotify-like</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--muted:#9aa4b2;--accent:#1db954}
+    *{box-sizing:border-box}
+    body{margin:0; font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; background:linear-gradient(180deg,#071021 0%, #061827 100%); color:#e6eef6; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:32px}
+    .player{width:980px; max-width:96%; background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02)); border-radius:18px; box-shadow:0 10px 30px rgba(2,6,23,0.7); display:grid; grid-template-columns:320px 1fr; gap:20px; padding:20px}
+    .left{padding:18px; background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent); border-radius:12px}
+    .cover{height:260px; border-radius:12px; overflow:hidden; display:flex; align-items:center; justify-content:center; background:#072033}
+    .cover img{width:100%; height:100%; object-fit:cover}
+    .track-info{margin-top:14px}
+    .title{font-size:20px; font-weight:700}
+    .artist{color:var(--muted); margin-top:6px}
+    .controls{display:flex; align-items:center; justify-content:space-between; margin-top:16px}
+    .main-controls{display:flex; gap:12px; align-items:center}
+    .btn{background:transparent; border:0; color:inherit; cursor:pointer; padding:8px; border-radius:8px}
+    .play-btn{width:64px; height:64px; display:flex; align-items:center; justify-content:center; background:var(--accent); color:#02120b; font-weight:700; border-radius:14px; box-shadow:0 6px 18px rgba(29,185,84,0.18)}
+    .small{width:44px; height:44px; background:rgba(255,255,255,0.02); border-radius:10px}
+    .progress{margin-top:16px}
+    .time-row{display:flex; justify-content:space-between; color:var(--muted); font-size:13px}
+    input[type=range]{-webkit-appearance:none; width:100%; background:transparent}
+    input[type=range]::-webkit-slider-runnable-track{height:6px; background:rgba(255,255,255,0.06); border-radius:6px}
+    input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:14px; height:14px; background:var(--accent); border-radius:50%; margin-top:-4px}
+    .right{padding:18px; display:flex; flex-direction:column}
+    .search{display:flex; gap:12px; align-items:center; margin-bottom:12px}
+    .search input{flex:1; padding:10px 12px; border-radius:10px; border:0; background:rgba(255,255,255,0.02); color:inherit}
+    .playlist{overflow:auto; padding-right:6px}
+    .song{display:flex; gap:12px; align-items:center; padding:10px; border-radius:10px; cursor:pointer}
+    .song:hover{background:rgba(255,255,255,0.02)}
+    .song.active{background:linear-gradient(90deg, rgba(29,185,84,0.08), rgba(29,185,84,0.02))}
+    .song img{width:56px; height:56px; border-radius:8px; object-fit:cover}
+    .song-meta{flex:1}
+    .song-title{font-weight:600}
+    .song-sub{color:var(--muted); font-size:13px}
+    .right-footer{margin-top:auto; display:flex; gap:12px; align-items:center; justify-content:space-between}
+    .volume{display:flex; gap:8px; align-items:center}
+    footer.small-note{font-size:12px; color:var(--muted); text-align:center; margin-top:12px}
+    @media(max-width:760px){.player{grid-template-columns:1fr; padding:14px}.left{order:2}.right{order:1; padding:12px}}
+  </style>
+</head>
+<body>
+  <div class="player" role="application" aria-label="Music player">
+    <div class="left">
+      <div class="cover">
+        <img id="coverImg" src="https://picsum.photos/seed/hindi1/600/600" alt="cover">
+      </div>
+      <div class="track-info">
+        <div class="title" id="trackTitle">Naam (Placeholder)</div>
+        <div class="artist" id="trackArtist">Artist Name</div>
+      </div>
+
+      <div class="controls">
+        <div class="main-controls">
+          <button class="btn small" id="prevBtn" title="Previous">⏮</button>
+          <button class="btn play-btn" id="playBtn" title="Play/Pause">▶</button>
+          <button class="btn small" id="nextBtn" title="Next">⏭</button>
+        </div>
+        <div class="other-controls">
+          <button class="btn" id="shuffleBtn" title="Shuffle">🔀</button>
+          <button class="btn" id="repeatBtn" title="Repeat">🔁</button>
+        </div>
+      </div>
+
+      <div class="progress">
+        <input type="range" id="seek" value="0" min="0" max="100">
+        <div class="time-row"><span id="currentTime">0:00</span><span id="duration">0:00</span></div>
+      </div>
+
+      <div class="volume" style="margin-top:12px">
+        <label for="volumeRange" class="song-sub">Volume</label>
+        <input id="volumeRange" type="range" min="0" max="1" step="0.01" value="0.9" style="width:40%">
+      </div>
+
+      <div style="margin-top:16px; color:var(--muted); font-size:13px">
+        Tip: Replace the sample song file URLs in the code with your own .mp3 files (same folder) to listen offline.
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="search">
+        <input id="search" placeholder="Search songs (try 'tune')">
+        <button class="btn" id="addBtn" title="Add song">＋ Add</button>
+      </div>
+
+      <div class="playlist" id="playlist">
+        <!-- Songs will be rendered here -->
+      </div>
+
+      <div class="right-footer">
+        <div class="song-sub">Now playing: <span id="nowPlaying">—</span></div>
+        <div style="display:flex; gap:8px; align-items:center">
+          <span class="song-sub">Download</span>
+        </div>
+      </div>
+      <footer class="small-note">This is a demo player built with HTML/CSS/JS. Add your own Hindi .mp3 files and update the playlist array.</footer>
+    </div>
+  </div>
+
+  <script>
+    // ======== SAMPLE PLAYLIST ========
+    // Replace the "src" values with real .mp3 URLs or local files in same folder (e.g., "song1.mp3").
+    const playlistData = [
+      {
+        id:1,
+        title: "Tum Hi Ho - (Placeholder)",
+        artist: "Arijit (demo)",
+        src: "songs/tumhiho-demo.mp3",
+        cover: "https://picsum.photos/seed/hindi1/300/300"
+      },
+      {
+        id:2,
+        title: "Kesariya - (Placeholder)",
+        artist: "Artist 2",
+        src: "songs/kesariya-demo.mp3",
+        cover: "https://picsum.photos/seed/hindi2/300/300"
+      },
+      {
+        id:3,
+        title: "Jai Ho - (Placeholder)",
+        artist: "Artist 3",
+        src: "songs/jaiho-demo.mp3",
+        cover: "https://picsum.photos/seed/hindi3/300/300"
+      }
+    ];
+
+    // ======== APP STATE ========
+    let currentIndex = 0;
+    let isPlaying = false;
+    let shuffle = false;
+    let repeatMode = false; // false = off, true = one
+
+    // ======== DOM ========
+    const playlistEl = document.getElementById('playlist');
+    const playBtn = document.getElementById('playBtn');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const trackTitle = document.getElementById('trackTitle');
+    const trackArtist = document.getElementById('trackArtist');
+    const coverImg = document.getElementById('coverImg');
+    const seek = document.getElementById('seek');
+    const currentTimeEl = document.getElementById('currentTime');
+    const durationEl = document.getElementById('duration');
+    const volumeRange = document.getElementById('volumeRange');
+    const nowPlaying = document.getElementById('nowPlaying');
+    const searchInput = document.getElementById('search');
+
+    // create audio element
+    const audio = new Audio();
+    audio.preload = 'metadata';
+    audio.volume = parseFloat(volumeRange.value);
+
+    // Render playlist
+    function renderPlaylist(filter = ''){
+      playlistEl.innerHTML = '';
+      playlistData.filter(s => (s.title + s.artist).toLowerCase().includes(filter.toLowerCase())).forEach((song, idx) => {
+        const div = document.createElement('div');
+        div.className = 'song' + (idx === currentIndex ? ' active' : '');
+        div.dataset.index = idx;
+        div.innerHTML = `
+          <img src="${song.cover}" alt="cover">
+          <div class="song-meta">
+            <div class="song-title">${song.title}</div>
+            <div class="song-sub">${song.artist}</div>
+          </div>
+          <div class="song-length song-sub">--:--</div>
+        `;
+        div.addEventListener('click', () => { loadTrack(idx); playAudio(); });
+        playlistEl.appendChild(div);
+      });
+    }
+
+    // Load track by index
+    function loadTrack(i){
+      currentIndex = i;
+      const s = playlistData[currentIndex];
+      audio.src = s.src;
+      trackTitle.textContent = s.title;
+      trackArtist.textContent = s.artist;
+      coverImg.src = s.cover;
+      nowPlaying.textContent = s.title + ' — ' + s.artist;
+      updateActiveClass();
+      // try to load metadata to get duration
+      audio.load();
+    }
+
+    function updateActiveClass(){
+      document.querySelectorAll('.song').forEach(el => el.classList.remove('active'));
+      const el = document.querySelector('.song[data-index="'+currentIndex+'"]');
+      if(el) el.classList.add('active');
+    }
+
+    // Controls
+    function playAudio(){
+      audio.play().then(() => {
+        isPlaying = true; playBtn.textContent = '❚❚';
+      }).catch(err => {
+        console.warn('Playback failed — maybe missing file or blocked by browser?', err);
+        // still toggle UI
+        isPlaying = false; playBtn.textContent = '▶';
+      });
+    }
+    function pauseAudio(){ audio.pause(); isPlaying=false; playBtn.textContent='▶'; }
+
+    playBtn.addEventListener('click', () => { if(!audio.src) loadTrack(currentIndex); isPlaying ? pauseAudio() : playAudio(); });
+    prevBtn.addEventListener('click', ()=>{ prevTrack(); });
+    nextBtn.addEventListener('click', ()=>{ nextTrack(); });
+
+    function prevTrack(){
+      if(audio.currentTime > 4) { audio.currentTime = 0; } else {
+        if(shuffle) currentIndex = Math.floor(Math.random() * playlistData.length);
+        else currentIndex = (currentIndex - 1 + playlistData.length) % playlistData.length;
+        loadTrack(currentIndex); if(isPlaying) playAudio();
+      }
+    }
+    function nextTrack(){
+      if(shuffle) currentIndex = Math.floor(Math.random() * playlistData.length);
+      else currentIndex = (currentIndex + 1) % playlistData.length;
+      loadTrack(currentIndex); if(isPlaying) playAudio();
+    }
+
+    // Seek & time updates
+    audio.addEventListener('timeupdate', ()=>{
+      if(!isFinite(audio.duration)) return;
+      const pct = (audio.currentTime / audio.duration) * 100;
+      seek.value = pct;
+      currentTimeEl.textContent = formatTime(audio.currentTime);
+    });
+    audio.addEventListener('loadedmetadata', ()=>{ durationEl.textContent = formatTime(audio.duration); });
+    seek.addEventListener('input', ()=>{
+      if(isFinite(audio.duration)) audio.currentTime = (seek.value / 100) * audio.duration;
+    });
+
+    // when track ends
+    audio.addEventListener('ended', ()=>{
+      if(repeatMode) { audio.currentTime = 0; playAudio(); }
+      else nextTrack();
+    });
+
+    // Volume
+    volumeRange.addEventListener('input', ()=>{ audio.volume = parseFloat(volumeRange.value); });
+
+    // Shuffle & Repeat
+    document.getElementById('shuffleBtn').addEventListener('click', ()=>{ shuffle = !shuffle; document.getElementById('shuffleBtn').style.opacity = shuffle ? '1' : '0.7'; });
+    document.getElementById('repeatBtn').addEventListener('click', ()=>{ repeatMode = !repeatMode; document.getElementById('repeatBtn').style.opacity = repeatMode ? '1' : '0.7'; });
+
+    // Search
+    searchInput.addEventListener('input', ()=>{ renderPlaylist(searchInput.value); });
+
+    // Format time helper
+    function formatTime(s){
+      if(!isFinite(s)) return '0:00';
+      const m = Math.floor(s/60); const sec = Math.floor(s%60).toString().padStart(2,'0'); return m+':'+sec;
+    }
+
+    // Initial render
+    renderPlaylist();
+    loadTrack(0);
+
+    // Add button: adds a local file via file picker
+    document.getElementById('addBtn').addEventListener('click', ()=>{
+      const input = document.createElement('input'); input.type='file'; input.accept='audio/*';
+      input.onchange = e => {
+        const file = e.target.files[0];
+        if(!file) return;
+        const url = URL.createObjectURL(file);
+        const newSong = { id: Date.now(), title: file.name.replace(/\.[^/.]+$/, ""), artist: 'Local file', src: url, cover: 'https://picsum.photos/seed/local/300/300' };
+        playlistData.push(newSong);
+        renderPlaylist(searchInput.value);
+        loadTrack(playlistData.length-1);
+        playAudio();
+      };
+      input.click();
+    });
+
+    // Accessibility: keyboard shortcuts
+    document.addEventListener('keydown', (e)=>{
+      if(e.code === 'Space') { e.preventDefault(); if(!audio.src) loadTrack(currentIndex); isPlaying ? pauseAudio() : playAudio(); }
+      if(e.code === 'ArrowRight') nextTrack();
+      if(e.code === 'ArrowLeft') prevTrack();
+    });
+
+  </script>
+</body>
+</html>
